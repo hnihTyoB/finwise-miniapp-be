@@ -177,7 +177,6 @@ export class SystemSettingService {
       maintenanceEndAt,
       aiAssistant,
       forecasting,
-      anomalies,
       query,
       inAppNotifications,
       emailNotifications,
@@ -193,7 +192,6 @@ export class SystemSettingService {
       this.getString('system.maintenance.end_at', ''),
       this.getBoolean('ai.assistant.enabled', true),
       this.getBoolean('ai.forecasting.enabled', true),
-      this.getBoolean('ai.anomalies.enabled', true),
       this.getBoolean('ai.query.enabled', true),
       this.getBoolean('notifications.in_app_enabled', true),
       this.getBoolean('notifications.email_enabled', true),
@@ -211,7 +209,6 @@ export class SystemSettingService {
       features: {
         aiAssistant,
         forecasting,
-        anomalies,
         query,
         inAppNotifications,
         emailNotifications,

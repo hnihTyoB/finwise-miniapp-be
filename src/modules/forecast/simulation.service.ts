@@ -1,10 +1,13 @@
 import { Prisma, TransactionType } from '@prisma/client';
+import { AppError } from '../../common/errors/app-error';
+import { ERROR_CODE } from '../../common/errors/error-code';
 import { prisma } from '../../database/prisma.client';
 import {
   businessWallTimeToInstant,
   instantToBusinessDate,
   prismaDateToBusinessDate,
 } from '../../common/date-time/business-time';
+import { systemSettingService } from '../system-settings/system-setting.service';
 import {
   RunSimulationInputDto,
   SimulationPresetDto,
@@ -16,10 +19,23 @@ const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 const BASELINE_WINDOW_DAYS = 90;
 
 export class SimulationService {
+  private async ensureForecastingEnabled() {
+    const enabled = await systemSettingService.getBoolean('ai.forecasting.enabled', true);
+    if (!enabled) {
+      throw new AppError(
+        'Tính năng Dự báo dòng tiền đang tạm thời bị vô hiệu hóa bởi quản trị viên',
+        403,
+        ERROR_CODE.FORBIDDEN,
+      );
+    }
+  }
+
   async runSimulation(
     userId: string,
     input: RunSimulationInputDto,
   ): Promise<SimulationResultDto> {
+    await this.ensureForecastingEnabled();
+
     const now = new Date();
     const asOfDate = instantToBusinessDate(now);
     const [currentYear, currentMonth] = asOfDate.split('-').map(Number);
@@ -138,7 +154,8 @@ export class SimulationService {
     );
   }
 
-  getPresets(): SimulationPresetDto[] {
+  async getPresets(): Promise<SimulationPresetDto[]> {
+    await this.ensureForecastingEnabled();
     return [
       {
         id: 'installment-loan',

@@ -150,7 +150,6 @@ export const swaggerSpec = {
               inAppNotificationEnabled: { type: 'boolean', example: true },
               aiAssistantEnabled: { type: 'boolean', example: true },
               aiForecastingEnabled: { type: 'boolean', example: true },
-              aiAnomaliesEnabled: { type: 'boolean', example: true },
               aiQueryEnabled: { type: 'boolean', example: true },
             },
           },

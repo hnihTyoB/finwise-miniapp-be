@@ -33,7 +33,6 @@ export interface PublicConfigDto {
   features: {
     aiAssistant: boolean;
     forecasting: boolean;
-    anomalies: boolean;
     query: boolean;
     inAppNotifications: boolean;
     emailNotifications: boolean;

@@ -2,7 +2,7 @@ import {
   AnomalyEvaluationResultDto,
   AnomalyReasonCode,
   AnomalySeverity,
-} from './anomaly.dto';
+} from './anomaly-detector.dto';
 
 export interface AnomalyMathInput {
   amount: number;

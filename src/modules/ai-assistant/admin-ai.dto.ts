@@ -1,6 +1,6 @@
 import { AiRequestStatus } from '@prisma/client';
 
-export type AiFeatureKey = 'assistant' | 'forecasting' | 'anomalies' | 'query';
+export type AiFeatureKey = 'assistant' | 'forecasting' | 'query';
 
 export interface AiFeatureStatusDto {
   key: AiFeatureKey;

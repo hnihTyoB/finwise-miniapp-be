@@ -95,13 +95,7 @@ async function main() {
     // REPORT
     { name: 'REPORT_READ', resource: 'REPORT', action: 'READ', description: 'Xem báo cáo và phân tích tài chính', isSystem: true },
     // FORECAST
-    { name: 'FORECAST_READ', resource: 'FORECAST', action: 'READ', description: 'Xem dự báo dòng tiền và cạn kiệt ngân sách', isSystem: true },
-    // SIMULATION
-    { name: 'SIMULATION_READ', resource: 'SIMULATION', action: 'READ', description: 'Xem kịch bản mô phỏng tài chính', isSystem: true },
-    { name: 'SIMULATION_EXECUTE', resource: 'SIMULATION', action: 'EXECUTE', description: 'Chạy mô phỏng kịch bản What-if', isSystem: true },
-    // ANOMALY
-    { name: 'ANOMALY_READ', resource: 'ANOMALY', action: 'READ', description: 'Xem cảnh báo chi tiêu bất thường', isSystem: true },
-    { name: 'ANOMALY_EVALUATE', resource: 'ANOMALY', action: 'EVALUATE', description: 'Đánh giá chi tiêu bất thường', isSystem: true },
+    { name: 'FORECAST_READ', resource: 'FORECAST', action: 'READ', description: 'Xem dự báo dòng tiền, cạn kiệt ngân sách và mô phỏng What-if', isSystem: true },
     // SUBSCRIPTION
     { name: 'SUBSCRIPTION_READ', resource: 'SUBSCRIPTION', action: 'READ', description: 'Xem phát hiện thuê bao định kỳ', isSystem: true },
     { name: 'SUBSCRIPTION_MANAGE', resource: 'SUBSCRIPTION', action: 'MANAGE', description: 'Quản lý và chuyển đổi thuê bao định kỳ', isSystem: true },
@@ -234,8 +228,7 @@ async function main() {
     'CATEGORY_READ', 'CATEGORY_CREATE', 'CATEGORY_UPDATE', 'CATEGORY_DELETE',
     'BUDGET_READ', 'BUDGET_CREATE', 'BUDGET_UPDATE', 'BUDGET_DELETE',
     'SAVING_GOAL_READ', 'SAVING_GOAL_CREATE', 'SAVING_GOAL_UPDATE', 'SAVING_GOAL_DELETE',
-    'REPORT_READ', 'FORECAST_READ', 'SIMULATION_READ', 'SIMULATION_EXECUTE',
-    'ANOMALY_READ', 'ANOMALY_EVALUATE', 'SUBSCRIPTION_READ', 'SUBSCRIPTION_MANAGE',
+    'REPORT_READ', 'FORECAST_READ', 'SUBSCRIPTION_READ', 'SUBSCRIPTION_MANAGE',
     'QUERY_EXECUTE',
     'RECURRING_TRANSACTION_READ', 'RECURRING_TRANSACTION_CREATE', 'RECURRING_TRANSACTION_UPDATE', 'RECURRING_TRANSACTION_DELETE',
     'NOTIFICATION_READ', 'NOTIFICATION_UPDATE',
@@ -984,16 +977,7 @@ async function seedDemoData(userId: string) {
       value: 'true',
       type: SettingType.BOOLEAN,
       category: SettingCategory.AI,
-      description: 'Bật/tắt tính năng Dự báo dòng tiền',
-      isEditable: true,
-      isPublic: true,
-    },
-    {
-      key: 'ai.anomalies.enabled',
-      value: 'true',
-      type: SettingType.BOOLEAN,
-      category: SettingCategory.AI,
-      description: 'Bật/tắt tính năng Phát hiện chi tiêu bất thường',
+      description: 'Bật/tắt tính năng Dự báo dòng tiền & Mô phỏng What-if',
       isEditable: true,
       isPublic: true,
     },
