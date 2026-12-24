@@ -111,7 +111,6 @@ describe('Admin AI Administration & Feature Toggles Integration Tests', () => {
     // Ensure all AI features are re-enabled
     await adminAiService.toggleFeature('assistant', true, adminUserId);
     await adminAiService.toggleFeature('forecasting', true, adminUserId);
-    await adminAiService.toggleFeature('anomalies', true, adminUserId);
     await adminAiService.toggleFeature('query', true, adminUserId);
 
     await prisma.aiRequestLog.deleteMany({ where: { userId: normalUserId } });
@@ -138,7 +137,7 @@ describe('Admin AI Administration & Feature Toggles Integration Tests', () => {
       const keys = res.body.data.map((f: any) => f.key);
       expect(keys).toContain('assistant');
       expect(keys).toContain('forecasting');
-      expect(keys).toContain('anomalies');
+      expect(keys).not.toContain('anomalies');
       expect(keys).toContain('query');
     });
   });
@@ -154,13 +153,19 @@ describe('Admin AI Administration & Feature Toggles Integration Tests', () => {
       expect(toggleRes.status).toBe(200);
       expect(toggleRes.body.data.enabled).toBe(false);
 
-      // 2. User attempts to call forecast runway
+      // 2. User attempts to call forecast runway and simulation presets
       const userRes = await request(app)
         .get('/api/v1/forecast/runway')
         .set('Authorization', `Bearer ${userToken}`);
 
       expect(userRes.status).toBe(403);
       expect(userRes.body.message).toContain('Dự báo dòng tiền đang tạm thời bị vô hiệu hóa');
+
+      const simRes = await request(app)
+        .get('/api/v1/forecast/simulations/presets')
+        .set('Authorization', `Bearer ${userToken}`);
+
+      expect(simRes.status).toBe(403);
 
       // 3. Toggle forecasting back ON
       const restoreRes = await request(app)

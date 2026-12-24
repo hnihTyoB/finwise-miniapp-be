@@ -27,7 +27,7 @@ import {
   SavingGoalAlertCandidate,
 } from './notification.repository';
 
-import { AnomalyService } from '../anomalies/anomaly.service';
+import { AnomalyDetectorService } from './anomaly-detector.service';
 import { webhookService } from '../webhooks/webhook.service';
 import { notificationStreamService } from './notification-stream.service';
 
@@ -46,7 +46,7 @@ interface TransactionForAnomalyCheck {
 
 export class NotificationService {
   private readonly repository = new NotificationRepository();
-  private readonly anomalyService = new AnomalyService();
+  private readonly anomalyDetectorService = new AnomalyDetectorService();
 
   findAll(userId: string, query: NotificationQueryDto) {
     return this.repository.findAll(userId, query);
@@ -294,7 +294,7 @@ export class NotificationService {
     }
 
     try {
-      const evaluation = await this.anomalyService.evaluateTransaction(userId, {
+      const evaluation = await this.anomalyDetectorService.evaluateTransaction(userId, {
         transactionId: transaction.id,
         walletId: transaction.walletId,
         categoryId: transaction.categoryId,

@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { Prisma } from '@prisma/client';
 import app from '../src/app';
 import { prisma } from '../src/database/prisma.client';
-import { SimulationEngine } from '../src/modules/simulations/simulation-engine';
+import { SimulationEngine } from '../src/modules/forecast/simulation-engine';
 
 describe('Upgrade 2: What-if Financial Simulation Sandbox', () => {
   describe('SimulationEngine Unit Tests', () => {
@@ -122,9 +122,9 @@ describe('Upgrade 2: What-if Financial Simulation Sandbox', () => {
       await prisma.user.deleteMany({ where: { id: testUserId } });
     });
 
-    it('GET /api/v1/simulations/presets should return default simulation templates', async () => {
+    it('GET /api/v1/forecast/simulations/presets should return default simulation templates', async () => {
       const res = await request(app)
-        .get('/api/v1/simulations/presets')
+        .get('/api/v1/forecast/simulations/presets')
         .set('Authorization', authHeader);
 
       expect(res.status).toBe(200);
@@ -133,9 +133,9 @@ describe('Upgrade 2: What-if Financial Simulation Sandbox', () => {
       expect(res.body.data.length).toBeGreaterThanOrEqual(2);
     });
 
-    it('POST /api/v1/simulations/run should return comparative simulation metrics', async () => {
+    it('POST /api/v1/forecast/simulations/run should return comparative simulation metrics', async () => {
       const res = await request(app)
-        .post('/api/v1/simulations/run')
+        .post('/api/v1/forecast/simulations/run')
         .set('Authorization', authHeader)
         .send({
           currency: 'VND',
@@ -157,6 +157,14 @@ describe('Upgrade 2: What-if Financial Simulation Sandbox', () => {
       expect(res.body.data.monthlyComparison).toHaveLength(12);
       expect(res.body.data.summary).toBeDefined();
       expect(parseFloat(res.body.data.summary.netDelta)).toBeCloseTo(-48000000, 0);
+    });
+
+    it('removed HTTP /api/v1/simulations routes should return 404', async () => {
+      const res = await request(app)
+        .get('/api/v1/simulations/presets')
+        .set('Authorization', authHeader);
+
+      expect(res.status).toBe(404);
     });
   });
 });

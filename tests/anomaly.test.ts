@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import { Prisma, TransactionType } from '@prisma/client';
 import app from '../src/app';
 import { prisma } from '../src/database/prisma.client';
-import { AnomalyMathEngine } from '../src/modules/anomalies/anomaly-math';
+import { AnomalyMathEngine } from '../src/modules/notifications/anomaly-math';
+import { AnomalyDetectorService } from '../src/modules/notifications/anomaly-detector.service';
 
 describe('Upgrade 3: Multi-dimensional Anomaly Detection', () => {
   describe('AnomalyMathEngine Unit Tests', () => {
@@ -129,22 +130,26 @@ describe('Upgrade 3: Multi-dimensional Anomaly Detection', () => {
       await prisma.user.deleteMany({ where: { id: testUserId } });
     });
 
-    it('POST /api/v1/anomalies/evaluate should return anomaly score and reason codes for spikes', async () => {
-      const res = await request(app)
-        .post('/api/v1/anomalies/evaluate')
-        .set('Authorization', authHeader)
-        .send({
-          walletId: testWalletId,
-          categoryId: testCategoryId,
-          amount: '500000.00', // 12x normal 40k cafe
-          type: 'EXPENSE',
-        });
+    it('AnomalyDetectorService.evaluateTransaction should return anomaly score and reason codes for spikes', async () => {
+      const detector = new AnomalyDetectorService();
+      const evaluation = await detector.evaluateTransaction(testUserId, {
+        walletId: testWalletId,
+        categoryId: testCategoryId,
+        amount: '500000.00', // 12x normal 40k cafe
+        type: 'EXPENSE',
+      });
 
-      expect(res.status).toBe(200);
-      expect(res.body.success).toBe(true);
-      expect(res.body.data.isAnomaly).toBe(true);
-      expect(res.body.data.anomalyScore).toBeGreaterThanOrEqual(0.70);
-      expect(res.body.data.reasonCodes).toContain('SPIKE_VS_CATEGORY_MEDIAN');
+      expect(evaluation.isAnomaly).toBe(true);
+      expect(evaluation.anomalyScore).toBeGreaterThanOrEqual(0.70);
+      expect(evaluation.reasonCodes).toContain('SPIKE_VS_CATEGORY_MEDIAN');
+    });
+
+    it('removed HTTP /api/v1/anomalies routes should return 404', async () => {
+      const res = await request(app)
+        .get('/api/v1/anomalies/recent')
+        .set('Authorization', authHeader);
+
+      expect(res.status).toBe(404);
     });
 
     it('POST /api/v1/transactions with anomaly amount should trigger UNUSUAL_TRANSACTION notification', async () => {

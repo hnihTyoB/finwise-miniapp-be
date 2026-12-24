@@ -26,12 +26,10 @@ export class AdminAiService {
     const [
       assistantEnabled,
       forecastingEnabled,
-      anomaliesEnabled,
       queryEnabled,
     ] = await Promise.all([
       systemSettingService.getBoolean('ai.assistant.enabled', true),
       systemSettingService.getBoolean('ai.forecasting.enabled', true),
-      systemSettingService.getBoolean('ai.anomalies.enabled', true),
       systemSettingService.getBoolean('ai.query.enabled', true),
     ]);
 
@@ -53,18 +51,10 @@ export class AdminAiService {
       },
       {
         key: 'forecasting',
-        name: 'Dự báo dòng tiền & cạn kiệt ngân sách',
+        name: 'Dự báo dòng tiền & mô phỏng What-if',
         enabled: forecastingEnabled,
         settingKey: 'ai.forecasting.enabled',
-        description: 'Mô hình dự báo Holt-Winters và tính toán tốc độ đốt tiền xác định',
-        requiresLlm: false,
-      },
-      {
-        key: 'anomalies',
-        name: 'Phát hiện chi tiêu bất thường',
-        enabled: anomaliesEnabled,
-        settingKey: 'ai.anomalies.enabled',
-        description: 'Thuật toán Modified Z-score (MAD) và phát hiện bùng nổ giao dịch',
+        description: 'Mô hình dự báo Holt-Winters, tốc độ đốt tiền và mô phỏng kịch bản What-if',
         requiresLlm: false,
       },
       {
@@ -109,8 +99,7 @@ export class AdminAiService {
   ): Promise<AiFeatureStatusDto> {
     const validFeatures: Record<string, { settingKey: string; name: string }> = {
       assistant: { settingKey: 'ai.assistant.enabled', name: 'Trợ lý AI Assistant' },
-      forecasting: { settingKey: 'ai.forecasting.enabled', name: 'Dự báo dòng tiền' },
-      anomalies: { settingKey: 'ai.anomalies.enabled', name: 'Phát hiện chi tiêu bất thường' },
+      forecasting: { settingKey: 'ai.forecasting.enabled', name: 'Dự báo dòng tiền & mô phỏng What-if' },
       query: { settingKey: 'ai.query.enabled', name: 'Truy vấn DSL ngôn ngữ tự nhiên' },
     };
 

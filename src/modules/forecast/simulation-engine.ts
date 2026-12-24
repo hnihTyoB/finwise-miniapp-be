@@ -126,7 +126,7 @@ export class SimulationEngine {
       const baseMonthlyAlloc = Math.max(0, (baseMonthlyIncome - baseMonthlyExpense) * 0.2);
       const simAvgNet = Math.max(
         0,
-        (currentSimBalance - startingBalanceNum) / Math.max(1, horizonMonths) * 0.2,
+        ((currentSimBalance - startingBalanceNum) / Math.max(1, horizonMonths)) * 0.2,
       );
 
       const baseMonthsNeeded = baseMonthlyAlloc > 0 ? Math.ceil(remainingTarget / baseMonthlyAlloc) : null;

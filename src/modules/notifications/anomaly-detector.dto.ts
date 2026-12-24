@@ -30,15 +30,3 @@ export interface AnomalyEvaluationResultDto {
     walletBalancePercent: number | null;
   };
 }
-
-export interface FlaggedAnomalyTransactionDto {
-  transactionId: string;
-  amount: string;
-  currency: string;
-  categoryName: string;
-  walletName: string;
-  date: string;
-  anomalyScore: number;
-  reasonCodes: AnomalyReasonCode[];
-  explanation: string;
-}
