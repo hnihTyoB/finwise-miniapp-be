@@ -255,13 +255,30 @@ describe('Statement Export Integration & Unit Tests', () => {
 
   describe('GET /api/v1/statements/jobs/:id/download', () => {
     it('should reject download when job is still PENDING with 400', async () => {
-      const res = await request(app)
-        .get(`/api/v1/statements/jobs/${createdJobId}/download`)
-        .set('Authorization', `Bearer ${accessToken}`);
+      // Create a dedicated PENDING job record to avoid race conditions with the async queue
+      const pendingJob = await prisma.statementJob.create({
+        data: {
+          userId,
+          format: 'PDF',
+          dateFrom: new Date('2026-08-01'),
+          dateTo: new Date('2026-08-31'),
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 48 * 3600 * 1000),
+          verificationCode: `FW-PEND-${Date.now().toString(36).toUpperCase()}`,
+        },
+      });
 
-      expect(res.status).toBe(400);
-      expect(res.body.success).toBe(false);
-      expect(res.body.code).toBe('STATEMENT_NOT_READY');
+      try {
+        const res = await request(app)
+          .get(`/api/v1/statements/jobs/${pendingJob.id}/download`)
+          .set('Authorization', `Bearer ${accessToken}`);
+
+        expect(res.status).toBe(400);
+        expect(res.body.success).toBe(false);
+        expect(res.body.code).toBe('STATEMENT_NOT_READY');
+      } finally {
+        await prisma.statementJob.deleteMany({ where: { id: pendingJob.id } });
+      }
     });
 
     it('should reject access to another user\'s statement file (IDOR) with 404', async () => {

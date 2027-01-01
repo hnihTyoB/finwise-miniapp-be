@@ -136,12 +136,15 @@ describe('Upgrade 4: Auto Subscription Discovery', () => {
       });
       testCategoryId = category.id;
 
-      // Seed 4 monthly Spotify transactions
+      // Seed 4 monthly Spotify transactions within the active discovery lookback window
+      const now = new Date();
+      const daysAgoUtc = (days: number) =>
+        new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - days));
       const dates = [
-        new Date('2026-05-10T00:00:00.000Z'),
-        new Date('2026-06-10T00:00:00.000Z'),
-        new Date('2026-07-10T00:00:00.000Z'),
-        new Date('2026-08-10T00:00:00.000Z'),
+        daysAgoUtc(95),
+        daysAgoUtc(65),
+        daysAgoUtc(35),
+        daysAgoUtc(5),
       ];
 
       for (const d of dates) {

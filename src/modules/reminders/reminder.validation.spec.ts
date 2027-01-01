@@ -25,14 +25,9 @@ describe('updateDailyTransactionReminderSchema', () => {
     expect(parsed.success).toBe(false);
   });
 
-  it('should strip unknown fields without validating or storing templates', () => {
+  it('should reject unknown fields under strict schema validation', () => {
     const payload = { isActive: true, time: '08:30', title: 'Ignored', message: 'Ignored' };
     const parsed = updateDailyTransactionReminderSchema.safeParse(payload);
-    expect(parsed.success).toBe(true);
-    if (parsed.success) {
-      expect(parsed.data).toEqual({ isActive: true, time: '08:30' });
-      expect((parsed.data as any).title).toBeUndefined();
-      expect((parsed.data as any).message).toBeUndefined();
-    }
+    expect(parsed.success).toBe(false);
   });
 });
