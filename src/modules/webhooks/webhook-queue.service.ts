@@ -146,7 +146,7 @@ export class WebhookQueueService {
             lastAttemptAt: now,
           },
         });
-      } catch {}
+      } catch { /* ignore delivery status update failure */ }
       return; // Do NOT rethrow to prevent BullMQ retry loop & worker starvation
     }
 

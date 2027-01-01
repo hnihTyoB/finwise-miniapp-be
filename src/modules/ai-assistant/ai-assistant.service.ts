@@ -160,22 +160,29 @@ export class AIAssistantService {
     file: Express.Multer.File,
     input: ExtractReceiptDto,
   ) {
-    const categories = await this.repository.findVisibleCategories(
-      userId,
-      TransactionType.EXPENSE,
-    );
+    const [expenseCategories, incomeCategories] = await Promise.all([
+      this.repository.findVisibleCategories(userId, TransactionType.EXPENSE),
+      this.repository.findVisibleCategories(userId, TransactionType.INCOME),
+    ]);
+    const allCategories = [...expenseCategories, ...incomeCategories];
     const parts: AIContentPart[] = [
       {
         text: [
-          'Extract the receipt into structured data. Use null when a field is not visible.',
+          'Extract the document into structured financial transaction data. Use null when a field is not visible.',
+          'The image may be EITHER a retail/restaurant/utility purchase receipt OR a Vietnamese mobile banking / e-wallet transfer screenshot (Vietcombank, Techcombank, MB Bank, BIDV, ACB, TPBank, VPBank, Agribank, MoMo, ZaloPay).',
+          'Set documentType to "BANK_TRANSFER" for banking/e-wallet transfer screens, otherwise "RECEIPT".',
+          'Set transactionType to "INCOME" ONLY when clearly receiving money (e.g. "Nhận tiền", "+...", "Biến động số dư +", "Chuyển tiền đến tài khoản của bạn"); otherwise "EXPENSE".',
+          'For BANK_TRANSFER, extract bankName (e.g. "Techcombank", "Vietcombank", "MoMo") and referenceCode (e.g. "FT270101...", transaction ID) when visible; put recipient/sender and bank in merchant.',
           'Amounts must be non-negative numeric strings without thousands separators or currency symbols.',
           'For example, a receipt showing "159.500 VND" or "159,500" must be extracted as "159500". A receipt showing "38.000" must be "38000". Do not add extra zeros.',
           'transactionDate must use YYYY-MM-DD. currency must be an uppercase three-letter code.',
+          'Pick categoryId from the candidate list matching the detected transactionType.',
           `Hints: ${JSON.stringify({
             language: input.languageHint ?? null,
             currency: input.currencyHint ?? null,
           })}`,
-          `Expense category candidates: ${JSON.stringify(categories)}`,
+          `Expense category candidates: ${JSON.stringify(expenseCategories)}`,
+          `Income category candidates: ${JSON.stringify(incomeCategories)}`,
         ].join('\n'),
       },
       {
@@ -195,8 +202,13 @@ export class AIAssistantService {
       receiptResponseSchema,
       { userId, feature: 'RECEIPT' },
     );
+    const detectedType = response.data.transactionType ?? 'EXPENSE';
     const category = response.data.categoryId
-      ? categories.find((item) => item.id === response.data.categoryId) ?? null
+      ? allCategories.find(
+          (item) => item.id === response.data.categoryId && item.type === detectedType,
+        )
+        ?? allCategories.find((item) => item.id === response.data.categoryId)
+        ?? null
       : null;
 
     const { categoryId: _categoryId, ...extractedReceipt } = response.data;

@@ -83,7 +83,21 @@ export async function buildPdfBuffer(
   verifyUrl: string,
   password?: string,
 ): Promise<Buffer> {
-  return new Promise(async (resolve, reject) => {
+  // ─── Generate QR Code Buffer for Info Box ────────────────────────────
+  const qrSize = 52;
+  let qrBuffer: Buffer | null = null;
+  try {
+    const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
+      width: qrSize * 2,
+      margin: 0,
+      color: { dark: '#1E3A8A', light: '#FFFFFF' },
+    });
+    qrBuffer = Buffer.from(qrDataUrl.replace(/^data:image\/png;base64,/, ''), 'base64');
+  } catch {
+    // QR generation failed, skip gracefully
+  }
+
+  return new Promise((resolve, reject) => {
     const pdfOptions: PDFKit.PDFDocumentOptions = {
       size: 'A4',
       margins: { top: 60, left: 40, right: 40, bottom: 60 },
@@ -162,20 +176,6 @@ export async function buildPdfBuffer(
 
     doc.on('pageAdded', drawWatermark);
     drawWatermark();
-
-    // ─── Generate QR Code Buffer for Info Box ────────────────────────────
-    const qrSize = 52;
-    let qrBuffer: Buffer | null = null;
-    try {
-      const qrDataUrl = await QRCode.toDataURL(verifyUrl, {
-        width: qrSize * 2,
-        margin: 0,
-        color: { dark: '#1E3A8A', light: '#FFFFFF' },
-      });
-      qrBuffer = Buffer.from(qrDataUrl.replace(/^data:image\/png;base64,/, ''), 'base64');
-    } catch {
-      // QR generation failed, skip gracefully
-    }
 
     // ─── Header: Logo + Title ─────────────────────────────────────────────
     const logo = logoPath();

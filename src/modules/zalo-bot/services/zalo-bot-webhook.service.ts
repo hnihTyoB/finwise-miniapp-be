@@ -27,7 +27,7 @@ export class ZaloBotWebhookService {
     const rawResult = data.result || data;
     const eventName: string = rawResult.event_name || 'message.text.received';
 
-    let rawMessage = rawResult.message;
+    const rawMessage = rawResult.message;
     let message: ZaloWebhookMessage | undefined;
 
     if (typeof rawMessage === 'string') {

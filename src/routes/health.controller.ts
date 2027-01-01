@@ -16,6 +16,7 @@ export async function healthCheck(req: Request, res: Response, _next: NextFuncti
   }
 
   const status = dbOk ? 'ok' : 'error';
+  res.setHeader('Cache-Control', 'no-store');
   res.status(dbOk ? 200 : 503).json({
     success: dbOk,
     status,

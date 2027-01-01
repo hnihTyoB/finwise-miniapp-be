@@ -152,7 +152,7 @@ export class StatementQueueService {
           error: 'Khoảng thời gian sao kê không hợp lệ',
           completedAt: new Date(),
         });
-      } catch {}
+      } catch { /* ignore status update failure */ }
       return;
     }
 
@@ -168,7 +168,7 @@ export class StatementQueueService {
           error: `Định dạng xuất không được hỗ trợ: ${format}`,
           completedAt: new Date(),
         });
-      } catch {}
+      } catch { /* ignore status update failure */ }
       return;
     }
 
@@ -382,7 +382,7 @@ export class StatementQueueService {
           error: err?.message ?? 'Unknown export error',
           completedAt: new Date(),
         });
-      } catch {}
+      } catch { /* ignore status update failure */ }
       throw err;
     }
   }

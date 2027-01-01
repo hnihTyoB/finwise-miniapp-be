@@ -106,7 +106,29 @@ export const classificationResponseSchema = z.object({
   reasoning: z.string().trim().min(1).max(1000),
 });
 
+const documentTypeSchema = z.preprocess(
+  (val) => {
+    if (typeof val !== 'string') return 'RECEIPT';
+    const upper = val.toUpperCase().trim();
+    return upper === 'BANK_TRANSFER' ? 'BANK_TRANSFER' : 'RECEIPT';
+  },
+  z.enum(['RECEIPT', 'BANK_TRANSFER']),
+);
+
+const transactionTypeSchema = z.preprocess(
+  (val) => {
+    if (typeof val !== 'string') return 'EXPENSE';
+    const upper = val.toUpperCase().trim();
+    return upper === 'INCOME' ? 'INCOME' : 'EXPENSE';
+  },
+  z.enum(['EXPENSE', 'INCOME']),
+);
+
 export const receiptResponseSchema = z.object({
+  documentType: documentTypeSchema.default('RECEIPT'),
+  transactionType: transactionTypeSchema.default('EXPENSE'),
+  bankName: z.preprocess(cleanStringOrNull, z.string().trim().max(120).nullable()).default(null),
+  referenceCode: z.preprocess(cleanStringOrNull, z.string().trim().max(120).nullable()).default(null),
   merchant: z.preprocess(cleanStringOrNull, z.string().trim().max(300).nullable()),
   transactionDate: z.preprocess(cleanDateString, z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable()),
   totalAmount: nullableMoneySchema,

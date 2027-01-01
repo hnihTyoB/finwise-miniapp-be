@@ -5,11 +5,11 @@ import { mailConfig } from '../../config/mail.config';
 // Force IPv4-first resolution in Node.js runtime to prevent ENETUNREACH on platforms without IPv6 routing (e.g. Render)
 try {
   dns.setDefaultResultOrder?.('ipv4first');
-} catch {}
+} catch { /* ignore unsupported runtime / internal layout */ }
 
 // Prevent nodemailer from selecting IPv6 addresses when running in containers without public IPv6 routing
 try {
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
   const shared = require('nodemailer/lib/shared');
   if (shared && shared.networkInterfaces) {
     for (const key of Object.keys(shared.networkInterfaces)) {
@@ -18,7 +18,7 @@ try {
       );
     }
   }
-} catch {}
+} catch { /* ignore unsupported runtime / internal layout */ }
 
 interface SendMailOptions {
   to: string;

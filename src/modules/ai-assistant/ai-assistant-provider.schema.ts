@@ -24,6 +24,10 @@ export const receiptJsonSchema = {
     'warnings',
   ],
   properties: {
+    documentType: { type: 'string', enum: ['RECEIPT', 'BANK_TRANSFER'] },
+    transactionType: { type: 'string', enum: ['EXPENSE', 'INCOME'] },
+    bankName: { type: 'string', nullable: true },
+    referenceCode: { type: 'string', nullable: true },
     merchant: { type: 'string', nullable: true },
     transactionDate: { type: 'string', nullable: true },
     totalAmount: { type: 'string', nullable: true },
