@@ -50,6 +50,7 @@ const corsOptions: cors.CorsOptions = {
     }
   },
   credentials: true,
+  exposedHeaders: ['Idempotency-Replayed'],
 };
 app.use(cors(corsOptions));
 app.use(morgan('dev'));

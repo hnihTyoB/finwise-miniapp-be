@@ -162,9 +162,10 @@ describe('Upgrade 1: Cash Flow Runway & Budget Forecaster', () => {
         });
       }
 
-      // Create active budget for current month
-      const startOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-      const endOfMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
+      // Create active budget guaranteed to span today in UTC+7 business time (including day 1 of month)
+      const asOfInstant = businessWallTimeToInstant(today);
+      const startOfMonth = new Date(asOfInstant.getTime() - 15 * 24 * 60 * 60 * 1000);
+      const endOfMonth = new Date(asOfInstant.getTime() + 15 * 24 * 60 * 60 * 1000);
 
       await prisma.budget.create({
         data: {

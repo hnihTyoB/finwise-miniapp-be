@@ -3,6 +3,7 @@ import { PERMISSIONS } from '../../common/constants';
 import { authOrApiKeyMiddleware } from '../../middlewares/api-key.middleware';
 import { apiKeyRateLimitMiddleware } from '../../middlewares/api-key-rate-limit.middleware';
 import { requirePermission } from '../../middlewares/permission.middleware';
+import { idempotencyMiddleware } from '../../middlewares/idempotency.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import { SavingGoalController } from './saving-goal.controller';
 import {
@@ -36,6 +37,7 @@ router.post(
   requirePermission(PERMISSIONS.SAVING_GOAL_UPDATE),
   validate(savingGoalParamsSchema, 'params'),
   validate(createSavingContributionSchema),
+  idempotencyMiddleware,
   controller.createContribution,
 );
 router.put(

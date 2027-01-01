@@ -12,6 +12,7 @@ export default tseslint.config(
       'eslint.config.mjs',
       'jest.config.ts',
       'tests/**/*',
+      'benchmarks/**/*',
     ],
   },
   js.configs.recommended,

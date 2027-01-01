@@ -5,6 +5,14 @@
 </p>
 
 <p align="center">
+  <a href="https://finwise-miniapp-fe.vercel.app"><b>🚀 Live Demo</b></a>
+  ·
+  <a href="https://github.com/hnihTyoB/finwise-miniapp-be/actions/workflows/ci.yml">
+    <img src="https://github.com/hnihTyoB/finwise-miniapp-be/actions/workflows/ci.yml/badge.svg?branch=staging" alt="FinWise CI Pipeline" />
+  </a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/Node.js-18+-339933?logo=node.js&logoColor=white" alt="Node.js" />
   <img src="https://img.shields.io/badge/TypeScript-5.7-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Express-4.21-000000?logo=express&logoColor=white" alt="Express" />
@@ -95,6 +103,9 @@ FinWise Backend được xây dựng theo mô hình kiến trúc phân tầng ch
 5. **AI Không Bịa đặt Số liệu (Zero Hallucination Policy)**:
    - Không sử dụng LLM để tính toán số học trực tiếp.
    - AI chỉ đóng vai trò phân tích ngôn ngữ tự nhiên thành Cây cú pháp trừu tượng (AST DSL). Việc tính toán tổng, trung bình, nhóm danh mục hoàn toàn do PostgreSQL/Prisma thực thi bằng thuật toán tất định.
+6. **Chống Double-Submit bằng `Idempotency-Key` (Chuẩn Stripe)**:
+   - Hỗ trợ header tùy chọn `Idempotency-Key` (`1–128` ký tự) trên **7 endpoint biến động tiền tệ**: `POST /transactions`, `POST /transfers`, `POST /debts/:id/installments/:period/pay`, `POST /debts/:id/settle-early`, `POST /saving-goals/:id/contributions`, `POST /savings`, `POST /savings/:id/settle`.
+   - Khóa atomic `SET NX` in-flight trên Redis (`409 IDEMPOTENCY_REQUEST_IN_PROGRESS`), kiểm tra SHA-256 canonical body (`422 IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD`), replay response cũ trong `24h` kèm header `Idempotency-Replayed: true`, không cache lỗi `5xx`/`409`/`429`, có bounded in-memory fallback khi `REDIS_ENABLED=false` và fail-open kèm cảnh báo khi Redis gặp sự cố.
 
 ---
 
@@ -431,7 +442,7 @@ Khi chạy lệnh `pnpm run db:seed`, hệ thống sẽ tự động khởi tạ
 
 ## 🧪 Kiểm thử Tự động (Automated Testing)
 
-Hệ thống được trang bị bộ kiểm thử tích hợp (Integration Tests) hoàn chỉnh bằng **Jest** và **Supertest**, bao phủ toàn bộ luồng nghiệp vụ quan trọng:
+Hệ thống được trang bị **51 test suites (507 tests)** gồm Unit & Integration Tests bằng **Jest** và **Supertest**, chạy tự động trên GitHub Actions với PostgreSQL 16 & Redis 7 cô lập:
 
 ```bash
 # Chạy toàn bộ test suites
@@ -443,6 +454,31 @@ pnpm run test:cov
 # Chạy test ở chế độ theo dõi thay đổi (Watch Mode)
 pnpm run test:watch
 ```
+
+---
+
+## 📊 Performance & Concurrency Benchmarks (`k6`)
+
+Số liệu đo **thực tế** trên môi trường GitHub Actions cô lập (`postgres:16-alpine` + `redis:7-alpine` + `k6 v0.54.0`) — xem script tại [`benchmarks/k6/`](./benchmarks/k6/) và run [FinWise k6 Benchmarks #53100615668](https://github.com/hnihTyoB/finwise-miniapp-be/actions/runs/53100615668).
+
+### 1. Redis Cache Latency (`20 VUs`, `15s`, `0.00%` error rate)
+
+| Chế độ / Endpoint | Avg (ms) | p50 (ms) | p95 (ms) | Throughput |
+| :--- | ---: | ---: | ---: | ---: |
+| Pure PostgreSQL (`CACHE_ENABLED=false`) — `GET /reports/overview` | `145.95` | `143.76` | `172.62` | `145.85 req/s` (`2,237` reqs) |
+| Redis Cache (`CACHE_ENABLED=true`) — `GET /reports/overview` | **`22.17`** | **`21.48`** | **`27.32`** (**-84.2%**) | **`883.19 req/s`** (`13,445` reqs, **6.06×**) |
+| Pure PostgreSQL (`CACHE_ENABLED=false`) — `GET /reports/cash-flow` | `124.67` | `124.00` | `145.02` | `145.85 req/s` |
+| Redis Cache (`CACHE_ENABLED=true`) — `GET /reports/cash-flow` | **`22.28`** | **`21.65`** | **`27.44`** (**-81.1%**) | **`883.19 req/s`** |
+
+### 2. Concurrency & `Idempotency-Key` Burst (Cùng 1 ví, số dư đầu `100,000,000 VND`)
+
+| Kịch bản | Tải đồng thời | Kết quả | Độ lệch sổ cái (Drift) |
+| :--- | :--- | :--- | ---: |
+| Trừ tiền (`POST /transactions`, `10,000 VND`) | `50` VUs | `25` committed atomically (`SERIALIZABLE`) | **`0.00 VND`** |
+| Chuyển tiền (`POST /transfers`, `10,000 VND`) | `20` VUs | `10` committed atomically (`SERIALIZABLE`) | **`0.00 VND`** |
+| Double-submit cùng `Idempotency-Key` (`50,000 VND`) | `20` VUs | **`1`** tạo mới (`201`), **`19`** chặn in-flight (`409`), **`0`** trừ trùng | **`0.00 VND`** |
+
+> Đối soát cuối kỳ: Ví nguồn `99,600,000 VND` (kỳ vọng `99,600,000 VND`) · Ví đích `100,000 VND` (kỳ vọng `100,000 VND`).
 
 ---
 

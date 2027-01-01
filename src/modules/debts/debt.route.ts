@@ -3,6 +3,7 @@ import { PERMISSIONS } from '../../common/constants';
 import { authOrApiKeyMiddleware } from '../../middlewares/api-key.middleware';
 import { apiKeyRateLimitMiddleware } from '../../middlewares/api-key-rate-limit.middleware';
 import { requirePermission } from '../../middlewares/permission.middleware';
+import { idempotencyMiddleware } from '../../middlewares/idempotency.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import { DebtController } from './debt.controller';
 import {
@@ -70,6 +71,7 @@ router.post(
   requirePermission(PERMISSIONS.DEBT_SETTLE),
   validate(payInstallmentParamsSchema, 'params'),
   validate(payInstallmentSchema),
+  idempotencyMiddleware,
   controller.payInstallment,
 );
 
@@ -78,6 +80,7 @@ router.post(
   requirePermission(PERMISSIONS.DEBT_SETTLE),
   validate(debtParamsSchema, 'params'),
   validate(earlySettlementSchema),
+  idempotencyMiddleware,
   controller.settleEarly,
 );
 

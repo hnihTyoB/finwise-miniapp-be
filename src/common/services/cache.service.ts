@@ -123,6 +123,10 @@ export class CacheService {
   }
 
   async get<T>(key: string): Promise<T | null> {
+    if (!envConfig.redis.cacheEnabled) {
+      return null;
+    }
+
     if (this.isRedisConnected && this.redis) {
       try {
         const data = await this.redis.get(key);
@@ -147,6 +151,10 @@ export class CacheService {
   }
 
   async set(key: string, value: any, ttlSeconds?: number): Promise<void> {
+    if (!envConfig.redis.cacheEnabled) {
+      return;
+    }
+
     if (this.isRedisConnected && this.redis) {
       try {
         const serialized = JSON.stringify(value);

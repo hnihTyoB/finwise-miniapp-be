@@ -1,0 +1,124 @@
+name: FinWise k6 Benchmarks
+
+on:
+  workflow_dispatch:
+
+jobs:
+  benchmark:
+    name: Latency & Concurrency Benchmarks (k6)
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: finwise_bench
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d finwise_bench"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      NODE_ENV: test
+      PORT: '8888'
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/finwise_bench?schema=public
+      DB_HOST: localhost
+      DB_PORT: '5432'
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: finwise_bench
+      JWT_ACCESS_SECRET: bench_access_secret_key_at_least_32_chars_long
+      JWT_REFRESH_SECRET: bench_refresh_secret_key_at_least_32_chars_long
+      RATE_LIMIT_MAX_REQUESTS: '100000'
+      NOTIFICATION_WORKER_ENABLED: 'false'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.15.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run prisma:generate
+
+      - name: Deploy Migrations
+        run: pnpm run db:migrate:deploy
+
+      - name: Seed Benchmark Database
+        run: pnpm run db:seed
+
+      - name: Build Backend
+        run: pnpm run build
+
+      - name: Install k6
+        run: |
+          curl -fsSL https://github.com/grafana/k6/releases/download/v0.54.0/k6-v0.54.0-linux-amd64.tar.gz -o /tmp/k6.tar.gz
+          tar -xzf /tmp/k6.tar.gz -C /tmp
+          sudo mv /tmp/k6-v0.54.0-linux-amd64/k6 /usr/local/bin/k6
+          k6 version
+
+      - name: Phase A — Uncached Pure PostgreSQL Latency
+        run: |
+          REDIS_ENABLED=false CACHE_ENABLED=false node dist/server.js > /tmp/be-uncached.log 2>&1 &
+          BE_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8888/api/v1/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          k6 run -e MODE=uncached -e VUS=20 -e DURATION=15s benchmarks/k6/cache-latency.js | tee /tmp/uncached-result.txt
+          kill $BE_PID || true
+          wait $BE_PID 2>/dev/null || true
+          {
+            echo "## Phase A — Uncached PostgreSQL"
+            cat /tmp/uncached-result.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Phase B — Redis Cache Latency & Concurrency / Idempotency Burst
+        run: |
+          REDIS_ENABLED=true REDIS_HOST=localhost REDIS_PORT=6379 CACHE_ENABLED=true node dist/server.js > /tmp/be-redis.log 2>&1 &
+          BE_PID=$!
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8888/api/v1/health > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          k6 run -e MODE=redis -e VUS=20 -e DURATION=15s benchmarks/k6/cache-latency.js | tee /tmp/redis-result.txt
+          k6 run benchmarks/k6/concurrency-wallet.js | tee /tmp/concurrency-result.txt
+          kill $BE_PID || true
+          wait $BE_PID 2>/dev/null || true
+          {
+            echo "## Phase B — Redis Cache Latency"
+            cat /tmp/redis-result.txt
+            echo "## Phase B — Concurrency & Idempotency Burst"
+            cat /tmp/concurrency-result.txt
+          } >> "$GITHUB_STEP_SUMMARY"

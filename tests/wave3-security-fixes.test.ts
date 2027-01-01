@@ -42,16 +42,22 @@ describe('Wave 3 Security Fixes Verification Tests (SEC-W3-01 to SEC-W3-04)', ()
 
     it('should reject updateAvatar if user tries to set avatarUrl belonging to another user in R2', async () => {
       const userId = '01a0b566-b93e-7991-92d9-7103c9753001';
+      const originalPublicBaseUrl = envConfig.r2.publicBaseUrl;
+      envConfig.r2.publicBaseUrl = 'https://pub-test.r2.dev';
       const foreignR2Url = `${envConfig.r2.publicBaseUrl}/avatars/other-user-uuid/secret.png`;
 
-      jest.spyOn((authService as any).repository, 'findById').mockResolvedValue({
-        id: userId,
-        avatarUrl: null,
-      });
+      try {
+        jest.spyOn((authService as any).repository, 'findById').mockResolvedValue({
+          id: userId,
+          avatarUrl: null,
+        });
 
-      await expect(
-        authService.updateAvatar(userId, { avatarUrl: foreignR2Url }),
-      ).rejects.toThrow('Avatar URL must belong to the authenticated user');
+        await expect(
+          authService.updateAvatar(userId, { avatarUrl: foreignR2Url }),
+        ).rejects.toThrow('Avatar URL must belong to the authenticated user');
+      } finally {
+        envConfig.r2.publicBaseUrl = originalPublicBaseUrl;
+      }
     });
 
     it('should allow deleting file when objectKey belongs to the authorized user', async () => {
