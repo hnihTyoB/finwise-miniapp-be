@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authMiddleware } from '../../middlewares/auth.middleware';
 import { requirePermission } from '../../middlewares/permission.middleware';
 import { PERMISSIONS } from '../../common/constants';
+import { idempotencyMiddleware } from '../../middlewares/idempotency.middleware';
 import { validate } from '../../middlewares/validate.middleware';
 import { SavingsController } from './savings.controller';
 import {
@@ -35,6 +36,7 @@ router.post(
   '/',
   requirePermission(PERMISSIONS.SAVINGS_CREATE),
   validate(createTermDepositSchema),
+  idempotencyMiddleware,
   controller.create,
 );
 router.get(
@@ -55,6 +57,7 @@ router.post(
   requirePermission(PERMISSIONS.SAVINGS_SETTLE),
   validate(termDepositParamsSchema, 'params'),
   validate(settleTermDepositSchema),
+  idempotencyMiddleware,
   controller.settle,
 );
 router.get(

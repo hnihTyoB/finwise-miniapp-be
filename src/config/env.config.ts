@@ -226,6 +226,7 @@ export const envConfig = {
       return undefined;
     })(),
     enabled: process.env.REDIS_ENABLED !== 'false',
+    cacheEnabled: process.env.CACHE_ENABLED !== 'false',
   },
   rateLimit: {
     maxRequests: parseInt(process.env.RATE_LIMIT_MAX_REQUESTS || '1000', 10),
