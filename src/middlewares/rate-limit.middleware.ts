@@ -34,6 +34,12 @@ export async function rateLimitMiddleware(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
+  const requestPath = (req.originalUrl || req.url || '').split('?')[0];
+  if (req.method === 'GET' && (req.path === '/health' || requestPath === '/api/v1/health')) {
+    next();
+    return;
+  }
+
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
   const now = Date.now();
   const maxRequests = envConfig.rateLimit.maxRequests;
